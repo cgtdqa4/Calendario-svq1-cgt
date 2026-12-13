@@ -1,0 +1,586 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Calendario 2027 CGT-SVQ1 — Turnos X1 a X10</title>
+<style>
+  :root {
+    --bg: #f4f6f9;
+    --card: #ffffff;
+    --text: #1e293b;
+    --muted: #64748b;
+    --border: #cbd5e1;
+
+    /* Colores por tipo de turno */
+    --e-bg: #2563eb;   --e-text: #ffffff;   /* Mañanas: E, EE */
+    --l-bg: #f59e0b;   --l-text: #1e293b;   /* Tardes: L */
+    --n-bg: #1e293b;   --n-text: #ffffff;   /* Noches: N, WN, NN, NN2, LN, NS */
+    --co-bg: #8b5cf6;  --co-text: #ffffff;  /* Jornadas -CO: E-CO, L-CO, N-CO */
+    --d-bg: #f1f5f9;   --d-text: #64748b;   /* Descanso / Libre */
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    padding: 16px;
+  }
+  .container { max-width: 1280px; margin: 0 auto; }
+
+  header {
+    background: var(--card);
+    padding: 18px 22px;
+    border-radius: 12px;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+    margin-bottom: 14px;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+  }
+  header h1 { font-size: 1.35rem; font-weight: 700; }
+  header p { font-size: 0.85rem; color: var(--muted); margin-top: 2px; }
+
+  .controls { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; }
+  .control-group { display: flex; flex-direction: column; gap: 4px; }
+  .control-group label {
+    font-size: 0.72rem;
+    font-weight: 700;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+  }
+  select, button {
+    padding: 8px 12px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    font-size: 0.9rem;
+    background: #fff;
+    color: var(--text);
+    font-family: inherit;
+  }
+  button { cursor: pointer; }
+  button.btn-print {
+    background: #0f172a;
+    color: #fff;
+    border-color: #0f172a;
+    font-weight: 600;
+  }
+  button.btn-print:hover { background: #334155; }
+
+  /* Casillas para elegir turno X1 - X10 */
+  .turno-selector-card {
+    background: var(--card);
+    border-radius: 12px;
+    padding: 14px 18px;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.07);
+    margin-bottom: 16px;
+  }
+  .turno-selector-title {
+    font-size: 0.75rem;
+    font-weight: 700;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-bottom: 10px;
+    display: block;
+  }
+  .turno-boxes {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(88px, 1fr));
+    gap: 8px;
+  }
+  .turno-box {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 10px 8px;
+    border: 2px solid var(--border);
+    border-radius: 10px;
+    background: #f8fafc;
+    font-weight: 700;
+    font-size: 0.92rem;
+    color: var(--text);
+    cursor: pointer;
+    user-select: none;
+    transition: all 0.15s ease;
+  }
+  .turno-box:hover {
+    border-color: #94a3b8;
+    background: #f1f5f9;
+  }
+  .turno-box input[type="radio"] {
+    accent-color: #0f172a;
+    width: 15px;
+    height: 15px;
+    cursor: pointer;
+  }
+  .turno-box.active {
+    background: #0f172a;
+    color: #ffffff;
+    border-color: #0f172a;
+    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.2);
+  }
+  .turno-box.active input[type="radio"] {
+    accent-color: #38bdf8;
+  }
+
+  /* Tarjetas de resumen */
+  .summary-bar {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 12px;
+    margin-bottom: 18px;
+  }
+  .stat-card {
+    background: var(--card);
+    border-radius: 10px;
+    padding: 12px 16px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-left: 5px solid transparent;
+  }
+  .stat-card.tot-t { border-left-color: #0f172a; }
+  .stat-card.e { border-left-color: var(--e-bg); }
+  .stat-card.l { border-left-color: var(--l-bg); }
+  .stat-card.n { border-left-color: var(--n-bg); }
+  .stat-card.co { border-left-color: var(--co-bg); }
+  .stat-card.d { border-left-color: #94a3b8; }
+  .stat-card.dom { border-left-color: #dc2626; }
+  .stat-info span { display: block; font-size: 0.76rem; color: var(--muted); font-weight: 600; }
+  .stat-info strong { font-size: 1.35rem; font-weight: 700; }
+
+  .badge {
+    padding: 4px 8px;
+    border-radius: 6px;
+    font-weight: 700;
+    font-size: 0.78rem;
+    display: inline-block;
+  }
+  .type-E { background: var(--e-bg); color: var(--e-text); }
+  .type-L { background: var(--l-bg); color: var(--l-text); }
+  .type-N { background: var(--n-bg); color: var(--n-text); }
+  .type-CO { background: var(--co-bg); color: var(--co-text); }
+  .type-D { background: var(--d-bg); color: var(--d-text); border: 1px solid #e2e8f0; }
+
+  /* Cuadrícula de meses */
+  .calendar-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
+    gap: 16px;
+  }
+  .calendar-grid.single-month {
+    grid-template-columns: minmax(320px, 680px);
+    justify-content: center;
+  }
+  .month-card {
+    background: var(--card);
+    border-radius: 12px;
+    padding: 14px;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.07);
+    break-inside: avoid;
+  }
+  .month-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+    padding-bottom: 6px;
+    border-bottom: 1px solid #e2e8f0;
+  }
+  .month-header h2 { font-size: 1.02rem; text-transform: uppercase; letter-spacing: 0.5px; }
+  .month-mini-stats { font-size: 0.72rem; color: var(--muted); font-weight: 600; }
+
+  table.month-table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+  table.month-table th {
+    font-size: 0.72rem;
+    color: var(--muted);
+    padding: 4px 0;
+    text-align: center;
+    font-weight: 700;
+  }
+  table.month-table th.sem-col { width: 30px; color: #94a3b8; }
+  table.month-table td { text-align: center; padding: 2px; vertical-align: middle; }
+  td.sem-num {
+    font-size: 0.68rem;
+    font-weight: 700;
+    color: #64748b;
+    background: #f8fafc;
+    border-radius: 4px;
+  }
+
+  .day-box {
+    border-radius: 6px;
+    padding: 4px 2px;
+    min-height: 42px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    line-height: 1.15;
+  }
+  .day-box.empty { background: transparent; }
+  .day-num { font-size: 0.8rem; font-weight: 700; }
+  .day-code { font-size: 0.64rem; font-weight: 800; letter-spacing: -0.2px; margin-top: 1px; }
+
+  /* Tablas inferiores */
+  .bottom-grid {
+    display: grid;
+    grid-template-columns: 2fr 1fr;
+    gap: 16px;
+    margin-top: 22px;
+  }
+  @media (max-width: 900px) {
+    .bottom-grid { grid-template-columns: 1fr; }
+  }
+  .table-wrapper {
+    background: var(--card);
+    border-radius: 12px;
+    padding: 16px;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.07);
+    overflow-x: auto;
+    break-inside: avoid;
+  }
+  .table-wrapper h3 { font-size: 0.98rem; margin-bottom: 10px; }
+  table.summary-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.82rem;
+    text-align: center;
+  }
+  table.summary-table th, table.summary-table td {
+    padding: 7px 8px;
+    border-bottom: 1px solid #e2e8f0;
+  }
+  table.summary-table th { background: #f8fafc; font-weight: 700; }
+  table.summary-table tr.active-row { background: #eff6ff; font-weight: 700; }
+  .legend-note {
+    margin-top: 10px;
+    font-size: 0.76rem;
+    color: var(--muted);
+    line-height: 1.4;
+  }
+
+  @media print {
+    @page { size: A4 landscape; margin: 8mm; }
+    body {
+      background: #fff;
+      padding: 0;
+      -webkit-print-color-adjust: exact !important;
+      print-color-adjust: exact !important;
+    }
+    .no-print { display: none !important; }
+    header { box-shadow: none; border: 1px solid #cbd5e1; padding: 10px 14px; margin-bottom: 10px; }
+    .summary-bar { margin-bottom: 10px; gap: 8px; }
+    .stat-card { box-shadow: none; border: 1px solid #cbd5e1; padding: 6px 10px; }
+    .calendar-grid { grid-template-columns: repeat(4, 1fr); gap: 8px; }
+    .calendar-grid.single-month { grid-template-columns: 1fr; }
+    .month-card { box-shadow: none; border: 1px solid #cbd5e1; padding: 8px; }
+    .day-box { min-height: 28px; padding: 2px; }
+    .day-num { font-size: 0.72rem; }
+    .day-code { font-size: 0.58rem; }
+    .bottom-grid { page-break-before: always; grid-template-columns: 1fr; }
+    .table-wrapper { box-shadow: none; border: 1px solid #cbd5e1; }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <div>
+      <h1 id="mainTitle">Calendario 2027 CGT-SVQ1 — Turno X1</h1>
+      <p id="subTitle">Vista anual completa · Enero a Diciembre 2027</p>
+    </div>
+    <div class="controls no-print">
+      <div class="control-group">
+        <label for="monthSelect">Filtro de Vista</label>
+        <select id="monthSelect"></select>
+      </div>
+      <button class="btn-print" onclick="window.print()">Imprimir / Guardar PDF</button>
+    </div>
+  </header>
+
+  <!-- Selector por casillas de Turno X1 a X10 -->
+  <section class="turno-selector-card no-print" aria-label="Selector de Turno">
+    <span class="turno-selector-title">Selecciona tu Turno (X1 – X10):</span>
+    <div class="turno-boxes" id="turnoBoxes"></div>
+  </section>
+
+  <!-- Tarjetas resumen -->
+  <section class="summary-bar" id="summaryBar"></section>
+
+  <!-- Calendarios mensuales -->
+  <main class="calendar-grid" id="calendarGrid"></main>
+
+  <!-- Tablas comparativas y horarios -->
+  <section class="bottom-grid">
+    <div class="table-wrapper">
+      <h3>Resumen Anual Comparativo 2027 (Todos los Turnos)</h3>
+      <table class="summary-table">
+        <thead>
+          <tr>
+            <th>Turno</th>
+            <th>Trabajados</th>
+            <th>Mañana (E/EE)</th>
+            <th>Tarde (L)</th>
+            <th>Noche (N/WN/NN/LN/NS)</th>
+            <th>Jornadas -CO</th>
+            <th>Descansos</th>
+            <th>Domingos</th>
+          </tr>
+        </thead>
+        <tbody id="allTurnosBody"></tbody>
+      </table>
+      <p class="legend-note">
+        * <strong>Domingos</strong>: fechas de domingo con turno asignado en 2027 (incluidas jornadas -CO).
+        Días finales de 2026 (28–31 dic): X1/X2/X3/X4 = <strong>L</strong> · X5/X8/X10 = <strong>WN / NS</strong> · X6/X7/X9 = <strong>Libre</strong>.
+      </p>
+    </div>
+
+    <div class="table-wrapper">
+      <h3>Tabla de Horarios (IB / OB)</h3>
+      <table class="summary-table">
+        <thead>
+          <tr>
+            <th>Código</th>
+            <th>Horario IB / OB</th>
+          </tr>
+        </thead>
+        <tbody id="horariosBody"></tbody>
+      </table>
+    </div>
+  </section>
+</div>
+
+<script>
+const TURNOS = Array.from({ length: 10 }, (_, i) => `X${i + 1}`);
+const MESES = [
+  "Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio",
+  "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"
+];
+
+const HORARIOS = [
+  ["E", "06:30 - 14:40"],
+  ["L", "14:35 - 22:45"],
+  ["WN", "00:00 - 06:35"],
+  ["N", "22:45 - 06:30"],
+  ["E-CO", "08:00 - 13:00"],
+  ["L-CO", "13:00 - 18:00"],
+  ["N-CO", "00:00 - 05:00"],
+  ["NN", "22:45 - 03:55"],
+  ["NN2", "22:45 - 02:45"],
+  ["EE", "08:30 - 14:30"],
+  ["LN", "19:40 - 03:35"],
+  ["WNF", "00:00 - 07:00"],
+  ["NS", "22:45 - 04:45"]
+];
+
+/* Datos extraídos día a día (12 meses × días del mes × [X1..X10]) */
+const RAW_MONTHS_2027 = [
+  // Enero (31)
+  [["","","","","","","","","",""],["E","","","L","","L","WN","WN","E",""],["E","","","L","","L","WN","WN","E",""],["E","","","L","","L","WN","","E",""],["E-CO","E-CO","","","NS","","NS","","","LN"],["","","","","N","","N","","","LN"],["","E","","E","N","","N","","","LN"],["","E","","E","N","","","N","","LN"],["","E","","E","","","N","N","E",""],["","E","","E","","L","N","N","E",""],["","","","","","L","N","N","E",""],["","E-CO","","","N","L","","N","E-CO",""],["","","","","N","L","N","N","","LN"],["L","","E","","N","L","N","N","","LN"],["L","","E","","N","","N","","","LN"],["L","","E","","","","","N","E","LN"],["L","","E","","","","N","N","E",""],["L","","","","N","","N","N","E",""],["L-CO","L-CO","","","N","L","N","N","E-CO",""],["","","","","N","L","","","E-CO","LN"],["","L","","L","N","L","N","","","LN"],["","L","","L","N","L","N","","","LN"],["","L","","L","","L","N","N","E",""],["","L","","L","","","N","N","E",""],["","","","","N","","N","N","E",""],["","L-CO","","","N","","N","N","E-CO",""],["","","","","N","L","N","","","LN"],["E","","L","","N","L","N","","","LN"],["E","","L","","N","L","","N","","LN"],["E","","L","","","","N","N","E","LN"],["E","","L","","","","N","N","E",""]],
+  // Febrero (28)
+  [["E","","","","N","","N","","E",""],["E-CO","E-CO","","","N","L","N","","E-CO",""],["","","","","N","L","N","N","","LN"],["","E","","E","N","L","","N","","LN"],["","E","","E","","L","N","N","","LN"],["","E","","E","","L","N","N","E","LN"],["","E","","E","","","","N","E",""],["","","","","N","","N","N","E",""],["","E-CO","","","N","","N","N","E-CO",""],["","","","","N","L","N","N","","LN"],["L","","E","","N","L","N","","","LN"],["L","","E","","N","L","N","","","LN"],["L","","E","","","L","N","N","E","LN"],["L","","E","","","L","","N","E",""],["L","","","","N","","N","N","E",""],["L-CO","L-CO","","","N","","N","N","E-CO",""],["","","","","N","L","N","N","","LN"],["","L","","L","N","L","N","N","","LN"],["","L","","L","N","L","N","","","LN"],["","L","","L","","L","N","","E","LN"],["","L","","L","","","","N","E",""],["","","","","N","","N","N","E",""],["","L-CO","","","N","","N","N","E-CO",""],["","","","","N","L","N","N","","LN"],["E","","L","","N","L","N","N","","LN"],["E","","L","","N","L","N","","","LN"],["E","","L","","","L","N","","E","LN"],["E","","L","","","","","N","E",""]],
+  // Marzo (31)
+  [["E","","","","N","","N","N","E",""],["E-CO","E-CO","","","N","","N","N","E-CO",""],["","","","","N","L","N","N","","LN"],["","E","","E","N","L","N","N","","LN"],["","E","","E","N","L","N","","","LN"],["","E","","E","","L","N","","E","LN"],["","E","","E","","L","","N","E",""],["","","","","N","","N","N","E",""],["","E-CO","","","N","","N","N","E-CO",""],["","","","","N","L","N","N","","LN"],["L","","E","","N","L","N","N","","LN"],["L","","E","","N","L","N","N","","LN"],["L","","E","","","L","N","","E","LN"],["L","","E","","","L","N","","E",""],["L","","","","N","","","N","E",""],["L-CO","L-CO","","","N","","N","N","E-CO",""],["","","","","N","L","N","N","","LN"],["","L","","L","N","L","N","N","","LN"],["","L","","L","N","L","N","N","","LN"],["","L","","L","","L","N","N","E","LN"],["","L","","L","","L","N","","E",""],["","","","","N-CO","","N-CO","","",""],["","","","","N-CO","","N-CO","","",""],["","","","","N","L","","N","E-CO",""],["E","","L","","N","L","N","N","","LN"],["E","","L","","N","L","N","N","","LN"],["E","","L","","","L","N","N","E","LN"],["E","","L","","","L","N","N","E",""],["E","","","","N","","N","N","E",""],["E-CO","E-CO","","","N","","N","","E-CO",""],["","","","","N","L","N","","","LN"]],
+  // Abril (30)
+  [["","E","","E","N","L","","N","","LN"],["","E","","E","N","L","N","N","","LN"],["","E","","E","","L","N","N","E","LN"],["","E","","E","","L","N","N","E",""],["","","","","N","","N","N","E",""],["","E-CO","","","N","","N","N","E-CO",""],["","","","","N","L","N","N","","LN"],["L","","E","","N","L","N","","","LN"],["L","","E","","N","L","N","","","LN"],["L","","E","","","L","N","","E","LN"],["L","","E","","","L","","N","E",""],["L","","","","N","","N","N","E",""],["L-CO","L-CO","","","N","","N","N","E-CO",""],["","","","E-CO","N","L","N","N","","LN"],["","","","","N-CO","L-CO","N-CO","N-CO","","N-CO"],["","","","","N-CO","L-CO","N-CO","N-CO","","N-CO"],["","","E-CO","E-CO","","L-CO","N-CO","N-CO","E-CO",""],["","L","","L","","L","","N","E",""],["","","","","N","","N","N","E",""],["","L-CO","","","N","","N","N","E-CO",""],["","","","","N","L","N","N","","LN"],["E","","L","","N","L","N","N","","LN"],["E","","L","","N","L","N","","","LN"],["E","","L","","","L","N","","E","LN"],["E","","L","","","L","N","","E",""],["E","","","","N","","","N","E",""],["E-CO","E-CO","","","N","","N","N","E-CO",""],["","","","","N","L","N","N","","LN"],["","E","","E","N","L","N","N","","LN"],["","E","","E","N","L","N","N","","LN"]],
+  // Mayo (31)
+  [["","E","","E","","L","N","N","EE","LN"],["","E","","E","","L","N","","EE",""],["","","","","N","","N","","EE",""],["","E-CO","","","N","","N","","E-CO",""],["","","","","N","L","N","","","LN"],["L","","E","","N","L","","N","","LN"],["L","","E","","N","L","N","N","","LN"],["L","","E","","","L","N","N","EE","LN"],["L","","E","","","L","N","N","EE",""],["L","","","","N","","N","N","EE",""],["L-CO","L-CO","","","N","","N","N","E-CO",""],["","","","","N","L","N","","","LN"],["","L","","L","N","L","N","","","LN"],["","L","","L","N","L","N","","","LN"],["","L","","L","","L","","N","EE","LN"],["","L","","L","","L","N","N","EE",""],["","","","","N","","N","N","EE",""],["","L-CO","","","N","","N","N","E-CO",""],["","","","","N","L","N","N","","LN"],["E","","L","","N","L","N","N","","LN"],["E","","L","","N","L","N","N","","LN"],["E","","L","","","L","N","","EE","LN"],["E","","L","","","L","N","","EE",""],["E","","","","N","","N","","EE",""],["E-CO","E-CO","","","N","","","N","E-CO",""],["","","","","N","L","N","N","","LN"],["","E","","E","N","L","N","N","","LN"],["","E","","E","N","L","N","N","","LN"],["","E","","E","","L","N","N","EE","LN"],["","E","","E","","L","N","NN","EE",""],["","","","","N","","N","NN","EE",""]],
+  // Junio (30)
+  [["","E-CO","","","N","","N","NN","E-CO",""],["","","","","N","L","N","NN","","LN"],["L","","E","","N","L","N","NN","","LN"],["L","","E","","N","L","","NN","","LN"],["L","","E","","","L","N","","EE","LN"],["L","","E","","","L","N","","EE",""],["L","","","","N","","N","","EE",""],["L-CO","L-CO","","","N","","N","NN","E-CO",""],["","","","","N","L","N","NN","","LN"],["","L","","L","N","L","N","NN","","LN"],["","L","","L","N","L","N","NN","","LN"],["","L","","L","","L","N","NN","EE","LN"],["","L","","L","","L","","NN","EE",""],["","","","","N","","N","NN","EE",""],["","L-CO","","","N","","N","","E-CO",""],["","","","","N","L","N","","","LN"],["E","","L","","N","L","N","","","LN"],["E","","L","","N","L","N","NN","","LN"],["E","","L","","","L","N","NN","EE","LN"],["E","","L","","","L","N","NN","EE",""],["E","","","","N","","N","NN","EE",""],["E-CO","E-CO","","","N","","","NN","E-CO",""],["","","","","N","L","N","NN","","LN"],["","E","","E","N","L","N","NN","","LN"],["","E","","E","N","L","N","","","LN"],["","E","","E","","L","N","","EE","LN"],["","E","","E","","L","N","","EE",""],["","","","","N","","N","","EE",""],["","E-CO","","","N","","N","NN","E-CO",""],["","","","","N","L","N","NN","","LN"]],
+  // Julio (31)
+  [["L","","E","","N","L","N","NN","","LN"],["L","","E","","N","L","","NN","","LN"],["L","","E","","","L","N","NN","EE","LN"],["L","","E","","","L","N","NN","EE",""],["L","","","","N","","N","NN","EE",""],["L-CO","L-CO","","","N","","N","NN","E-CO",""],["","","","","N","L","N","","","LN"],["","L","","L","N","L","N","","","LN"],["","L","","L","N","L","N","","","LN"],["","L","","L","","L","N","","EE","LN"],["","L","","L","","L","","NN","EE",""],["","","","","N","","N","NN","EE",""],["","L-CO","","","N","","N","NN","E-CO",""],["","","","","N","L","N","NN","","LN"],["E","","L","","N","L","N","NN","","LN"],["E","","L","","N","L","N","NN","","LN"],["E","","L","","","L","N","NN","EE","LN"],["E","","L","","","L","N","","EE",""],["E","","","","N","","N","","EE",""],["E-CO","E-CO","","","N","","","NN","E-CO",""],["","","","","N","L","N","","","LN"],["","E","","E","N","L","N","NN","","LN"],["","E","","E","N","L","N","NN","","LN"],["","E","","E","","L","N","NN","EE","LN"],["","E","","E","","L","N","NN","EE",""],["","","","","N","","N","NN","EE",""],["","E-CO","","","N","","N","NN","E-CO",""],["","","","","N","L","N","NN","","LN"],["L","","E","","N","L","","NN","","LN"],["L","","E","","N","L","N","","","LN"],["L","","E","","","L","N","","EE","LN"]],
+  // Agosto (31)
+  [["L","","E","","","L","N","","EE",""],["L","","","","N","","N","","EE",""],["L-CO","L-CO","","","N","","N","","E-CO",""],["","","","","N","L","N","NN","","LN"],["","L","","L","N","L","N","NN","","LN"],["","L","","L","N","L","N","NN","","LN"],["","L","","L","","L","N","NN","EE","LN"],["","L","","L","","L","","NN","EE",""],["","","","","N","","N","NN","EE",""],["","L-CO","","","N","","N","NN","E-CO",""],["","","","","N","L","N","NN","","LN"],["E","","L","","N","L","N","","","LN"],["E","","L","","N","L","N","","","LN"],["E","","L","","","L","N","","EE","LN"],["E","","L","","","L","N","","EE",""],["E","","","","N","","N","","EE",""],["E-CO","E-CO","","","N","","","NN","E-CO",""],["","","","","N","L","N","NN","","LN"],["","E","","E","N","L","N","NN","","LN"],["","E","","E","N","L","N","NN","","LN"],["","E","","E","","L","N","NN","EE","LN"],["","E","","E","","L","N","NN","EE",""],["","","","","N","","N","NN","EE",""],["","E-CO","","","N","","N","","E-CO",""],["","","","","N","L","N","","","LN"],["L","","E","","N","L","","","EE","LN"],["L","","E","","N","L","N","","","LN"],["L","","E","","","L","N","","EE","LN"],["L","","E","","","L","N","NN2","EE",""],["L","","","","N","","N","NN2","EE",""],["L-CO","L-CO","","","N","","N","NN2","E-CO",""]],
+  // Septiembre (30)
+  [["","","","","N","L","N","NN2","","LN"],["","L","","L","N","L","N","NN2","","LN"],["","L","","L","N","L","N","NN2","","LN"],["","L","","L","","L","N","NN2","EE","LN"],["","L","","L","","L","","NN2","EE",""],["","","","","N","","N","","EE",""],["","L-CO","","","N","","N","","E-CO",""],["","","","","N","L","N","","","LN"],["E","","L","","N","L","N","","","LN"],["E","","L","","N","L","N","NN2","","LN"],["E","","L","","","L","N","NN2","EE","LN"],["E","","L","","","L","N","NN2","EE",""],["E","","","","N","","N","NN2","EE",""],["E-CO","E-CO","","","N","","","NN2","E-CO",""],["","","","","N","L","N","NN2","","LN"],["","E","","E","N","L","N","NN2","","LN"],["","E","","E","N","L","N","","","LN"],["","E","","E","","L","N","","EE","LN"],["","E","","E","","L","N","","EE",""],["","","","","N","","N","","EE",""],["","E-CO","","","N","","N","","E-CO",""],["","","","","N","L","N","NN2","","LN"],["L","","E","","N","L","","NN2","","LN"],["L","","E","","N","L","N","NN2","","LN"],["L","","E","","","L","N","NN2","EE","LN"],["L","","E","","","L","N","NN2","EE",""],["L","","","","N","","N","NN2","EE",""],["L-CO","L-CO","","","N","","N","NN2","E-CO",""],["","","","","N","L","N","","","LN"],["","L","","L","N","L","N","","","LN"]],
+  // Octubre (31)
+  [["","L","","L","N","L","N","","","LN"],["","L","","L","","L","N","NN2","EE","LN"],["","L","","L","","L","","NN2","EE",""],["","","","","N","","N","NN2","EE",""],["","L-CO","","","N","","N","NN2","E-CO",""],["","","","","N","L","N","NN2","","LN"],["E","","L","","N","L","N","NN2","","LN"],["E","","L","","N","L","N","NN2","","LN"],["E","","L","","","L","N","","EE","LN"],["E","","L","","","L","N","","EE",""],["E","","","","N","","N","","EE",""],["E-CO","E-CO","","","N","","","NN2","E-CO",""],["","","","","N","L","N","NN2","","LN"],["","E","","E","N","L","N","NN2","","LN"],["","E","","E","N","L","N","NN2","","LN"],["","E","","E","","L","N","NN2","EE","LN"],["","E","","E","","L","N","NN2","EE",""],["","","","","N","","N","NN2","EE",""],["","E-CO","","","N","","N","NN2","E-CO",""],["","","","","N","L","N","","","LN"],["L","","E","","N","L","","","EE","LN"],["L","","E","","N","L","N","","","LN"],["L","","E","","","L","N","NN2","EE","LN"],["L","","E","","","L","N","","EE",""],["L","","","","N","","N","NN2","EE",""],["L-CO","L-CO","","","N","","N","NN2","E-CO",""],["","","","","N","L","N","NN2","","LN"],["","L","","L","N","L","N","NN2","","LN"],["","L","","L","N","L","N","NN2","","LN"],["","L","","L","","L","N","NN2","EE","LN"],["","L","","L","","L","","NN2","EE",""]],
+  // Noviembre (30)
+  [["","","","","WN","","NN2","","E",""],["","L-CO","","","WN","","NN2","","E-CO",""],["","","","","WN","L","NN2","NN2","","LN"],["E","","L","","WN","L","NN2","NN2","","LN"],["E","","L","","WN","L","NN2","NN2","","LN"],["E","","L","","","L","NN2","NN2","E","LN"],["E","","L","","","L","NN2","NN2","E",""],["E","","","","WN","","NN2","NN2","E",""],["E-CO","E-CO","","","WN","","","NN2","E-CO",""],["","","","","WN","L","NN2","","","LN"],["","E","","E","WN","L","NN2","","","LN"],["","E","","E","WN","L","NN2","","","LN"],["","E","","E","","L","NN2","","E","LN"],["","E","","E","","L","NN2","NN2","E",""],["","","","","WN","","NN2","NN2","E",""],["","E-CO","","","WN","","NN2","NN2","E-CO",""],["","","","","WN","L","NN2","NN2","","LN"],["L","","E","","WN","L","","NN2","","LN"],["L","","E","","WN","L","NN2","NN2","","LN"],["L","","E","","","L","NN2","NN2","E","LN"],["L","","E","","","L","NN2","NN2","E",""],["L","","","","WN","","NN2","","E",""],["L-CO","L-CO","","","WN","","NN2","","E-CO",""],["","","","","WN","L","NN2","","","LN"],["","L","","L","WN","L","NN2","","","N"],["","L","","L","WN","L","NN2","NN2","","N"],["","L","","L","","L","","NN2","E","N"],["","L","","L","","L","NN2","NN2","E","N"],["","","","","WN","","NN2","NN2","E",""],["","L-CO","","","WN","","NN2","NN2","E-CO",""]],
+  // Diciembre (31)
+  [["","","","","WN","L","NN2","NN2","","N"],["E","","L","","WN","L","NN2","NN2","","N"],["E","","L","","WN","L","NN2","NN2","","N"],["E","","L","","","L","NN2","","EE","N"],["E","","L","","","L","NN2","","EE",""],["E","","","","WN","","NN2","","EE",""],["E-CO","E-CO","","","WN","","","NN2","E-CO",""],["","","","","WN","L","NN2","","","N"],["","E","","E","WN","L","NN2","","","N"],["","E","","E","WN","L","NN2","NN2","","N"],["","E","","E","","L","NN2","NN2","EE","N"],["","E","","E","","L","NN2","NN2","EE",""],["","","","","WN","","NN2","NN2","EE",""],["","E-CO","","","WN","","NN2","NN2","E-CO",""],["","","","","WN","L","NN2","NN2","","WN"],["L","","E","","WN","L","","NN2","","WN"],["L","","E","","WN","L","NN2","","","WN"],["L","","E","","","L","NN2","","EE","WN"],["L","","E","","","L","NN2","","EE",""],["L","","","","WN","","NN2","","EE",""],["L-CO","L-CO","","","WN","","NN2","NN2","E-CO",""],["","","","","WN","L","NN2","NN2","","WN"],["","L","","L","WN","L","NN2","NN2","","WN"],["","L","","L","WN","L","NN2","NN2","","WN"],["","L","","L","","L","NN2","NN2","EE","WN"],["","L","","L","","L","","NN2","EE",""],["","","","","WN","","NN2","NN2","EE",""],["","L-CO","","","WN","","NN2","","E-CO",""],["","","","","WN","L","NN2","","","WN"],["E","","L","","WN","L","NN2","","","WN"],["E","","L","","WN","L","NN2","","","WN"]]
+];
+
+const DATA_2027 = RAW_MONTHS_2027.flatMap((diasMes, m) =>
+  diasMes.map((turnosDia, i) => {
+    const d = i + 1;
+    const fecha = new Date(Date.UTC(2027, m, d));
+    const dow = (fecha.getUTCDay() + 6) % 7; // 0=Lunes ... 6=Domingo
+    // Semana 1 empieza el lunes 4 de enero de 2027 (1-3 enero = semana 1 del PDF)
+    const diffWeeks = Math.floor((fecha - Date.UTC(2027, 0, 4)) / 604800000);
+    const semana = diffWeeks < 0 ? 1 : diffWeeks + 1;
+    return { m, d, dow, semana, turnos: turnosDia };
+  })
+);
+
+const $ = id => document.getElementById(id);
+const monthSelect = $("monthSelect");
+const turnoBoxes = $("turnoBoxes");
+let selectedTurno = 0;
+
+function getCodeCategory(code) {
+  if (!code) return "D";
+  if (code.endsWith("-CO")) return "CO";
+  if (code === "E" || code === "EE") return "E";
+  if (code === "L") return "L";
+  return "N"; // N, WN, NN, NN2, LN, NS, WNF
+}
+
+function getHorarioText(code) {
+  if (!code) return "Descanso";
+  const found = HORARIOS.find(h => h[0] === code);
+  return found ? found[1] : "";
+}
+
+function calcularEstadisticas(dias, tIdx) {
+  const s = { totalTrabajados: 0, E: 0, L: 0, N: 0, CO: 0, D: 0, domingos: 0 };
+  dias.forEach(day => {
+    const code = day.turnos[tIdx];
+    const cat = getCodeCategory(code);
+    if (cat === "D") {
+      s.D++;
+    } else {
+      s.totalTrabajados++;
+      s[cat]++;
+      if (day.dow === 6) s.domingos++;
+    }
+  });
+  return s;
+}
+
+function renderTurnoBoxes() {
+  turnoBoxes.innerHTML = TURNOS.map((nombre, idx) => `
+    <label class="turno-box ${idx === selectedTurno ? "active" : ""}">
+      <input type="radio" name="turnoRadio" value="${idx}" ${idx === selectedTurno ? "checked" : ""} />
+      <span>${nombre}</span>
+    </label>
+  `).join("");
+
+  turnoBoxes.querySelectorAll('input[name="turnoRadio"]').forEach(radio => {
+    radio.addEventListener("change", e => {
+      selectedTurno = Number(e.target.value);
+      renderTurnoBoxes();
+      renderCalendar();
+    });
+  });
+}
+
+function renderCalendar() {
+  const t = selectedTurno;
+  const filtro = monthSelect.value;
+  const dias = filtro === "all" ? DATA_2027 : DATA_2027.filter(d => d.m === Number(filtro));
+
+  $("mainTitle").textContent = `Calendario 2027 CGT-SVQ1 — Turno ${TURNOS[t]}`;
+  $("subTitle").textContent = filtro === "all"
+    ? "Vista anual completa · Enero a Diciembre 2027"
+    : `Vista mensual · ${MESES[filtro]} 2027`;
+
+  const s = calcularEstadisticas(dias, t);
+  const tarjeta = (cls, label, val, badgeText, badgeCls) => `
+    <div class="stat-card ${cls}">
+      <div class="stat-info"><span>${label}</span><strong>${val}</strong></div>
+      <span class="badge ${badgeCls}">${badgeText}</span>
+    </div>`;
+
+  $("summaryBar").innerHTML =
+    tarjeta("tot-t", "Días Trabajados", s.totalTrabajados, filtro === "all" ? "AÑO" : "MES", "type-N") +
+    tarjeta("e", "Mañanas (E / EE)", s.E, "E", "type-E") +
+    tarjeta("l", "Tardes (L)", s.L, "L", "type-L") +
+    tarjeta("n", "Noches (N/WN/NN/LN)", s.N, "N", "type-N") +
+    tarjeta("co", "Jornadas -CO", s.CO, "-CO", "type-CO") +
+    tarjeta("d", "Descansos", s.D, "LIBRE", "type-D") +
+    tarjeta("dom", "Domingos Trab.", s.domingos, "DOM", "type-CO");
+
+  const grid = $("calendarGrid");
+  grid.innerHTML = "";
+  grid.classList.toggle("single-month", filtro !== "all");
+
+  const meses = filtro === "all" ? MESES.map((_, i) => i) : [Number(filtro)];
+
+  meses.forEach(m => {
+    const diasMes = DATA_2027.filter(d => d.m === m);
+    const ms = calcularEstadisticas(diasMes, t);
+    const celdas = Array(diasMes[0].dow).fill(null).concat(diasMes);
+    let filas = "";
+
+    for (let i = 0; i < celdas.length; i += 7) {
+      const semana = celdas.slice(i, i + 7);
+      const primero = semana.find(Boolean);
+      let fila = "";
+      for (let col = 0; col < 7; col++) {
+        const item = semana[col];
+        if (!item) {
+          fila += `<td><div class="day-box empty"></div></td>`;
+          continue;
+        }
+        const code = item.turnos[t];
+        const cat = getCodeCategory(code);
+        const label = code || "LIBRE";
+        const horario = getHorarioText(code);
+        fila += `<td>
+          <div class="day-box type-${cat}" title="${item.d} ${MESES[m]} 2027 · ${label} (${horario})">
+            <span class="day-num">${item.d}</span>
+            <span class="day-code">${code || "—"}</span>
+          </div>
+        </td>`;
+      }
+      filas += `<tr><td class="sem-num">${primero.semana}</td>${fila}</tr>`;
+    }
+
+    const card = document.createElement("div");
+    card.className = "month-card";
+    card.innerHTML = `
+      <div class="month-header">
+        <h2>${MESES[m]} 2027</h2>
+        <span class="month-mini-stats">Trab: ${ms.totalTrabajados} · Libres: ${ms.D} · Dom: ${ms.domingos}</span>
+      </div>
+      <table class="month-table">
+        <thead>
+          <tr><th class="sem-col">Sem</th><th>L</th><th>M</th><th>X</th><th>J</th><th>V</th><th>S</th><th>D</th></tr>
+        </thead>
+        <tbody>${filas}</tbody>
+      </table>`;
+    grid.appendChild(card);
+  });
+
+  $("allTurnosBody").innerHTML = TURNOS.map((nombre, i) => {
+    const st = calcularEstadisticas(DATA_2027, i);
+    return `<tr class="${i === t ? "active-row" : ""}">
+      <td><strong>${nombre}</strong></td>
+      <td><strong>${st.totalTrabajados}</strong></td>
+      <td>${st.E}</td>
+      <td>${st.L}</td>
+      <td>${st.N}</td>
+      <td>${st.CO}</td>
+      <td>${st.D}</td>
+      <td>${st.domingos}</td>
+    </tr>`;
+  }).join("");
+}
+
+monthSelect.innerHTML = `<option value="all">Año Completo (Enero - Diciembre)</option>` +
+  MESES.map((nombre, i) => `<option value="${i}">${nombre} 2027</option>`).join("");
+monthSelect.value = "all";
+monthSelect.addEventListener("change", renderCalendar);
+
+$("horariosBody").innerHTML = HORARIOS.map(([cod, hora]) => `
+  <tr>
+    <td><span class="badge type-${getCodeCategory(cod)}">${cod}</span></td>
+    <td>${hora}</td>
+  </tr>
+`).join("");
+
+renderTurnoBoxes();
+renderCalendar();
+</script>
+</body>
+</html>
